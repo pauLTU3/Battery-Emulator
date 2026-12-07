@@ -14,7 +14,8 @@ This feature is excluded from SMALL_FLASH_DEVICE builds.
 
 A signal lasting 300 ms latches FIRE_DETECTED, requests zero charge/discharge power, and
 holds an equipment stop. When GPIO contactor control is enabled, closing is aborted and
-closed contactors open once the pause completes, or after a 3 s timeout if current does not fall.
+closed contactors use the existing equipment-stop logic: they open once the pause completes,
+or after its existing 7 s timeout if current does not fall.
 The fire latch survives reboots while detection remains enabled. Normal Resume cannot release it.
 
 After investigating the cause and returning the detector to normal, use **Clear all events**

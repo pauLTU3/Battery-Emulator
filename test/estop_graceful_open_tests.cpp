@@ -98,3 +98,17 @@ TEST_F(EstopGracefulOpenTest, InverterCommandedOpeningStaysImmediate) {
   EXPECT_EQ(contactorStatus, DISCONNECTED)
       << "Inverter-commanded opening keeps today's immediate behavior - the inverter has already stopped power";
 }
+
+TEST_F(EstopGracefulOpenTest, FireAlarmUsesExistingEquipmentStopTimeout) {
+  datalayer.system.info.fire_alarm_active = true;
+  datalayer.system.info.equipment_stop_active = true;
+  handle_contactors();
+  set_millis64(100000 + 3001);
+  handle_contactors();
+  EXPECT_EQ(contactorStatus, COMPLETED) << "A fire alarm must not introduce a separate 3 s timeout";
+  set_millis64(100000 + 7001);
+  handle_contactors();
+  EXPECT_EQ(contactorStatus, DISCONNECTED);
+  EXPECT_EQ(get_event_pointer(EVENT_ERROR_OPEN_CONTACTOR)->state, EVENT_STATE_ACTIVE);
+  datalayer.system.info.fire_alarm_active = false;
+}

@@ -38,8 +38,6 @@ const uint8_t OFF = 0;
   1000  // After successful precharge, resistor is turned off after this delay (and contactors are economized if PWM enabled)
 #define ESTOP_OPEN_TIMEOUT_MS \
   7000  // Equipment stop: max time to wait for the pause to reach zero current before opening contactors anyway
-#define FIRE_OPEN_TIMEOUT_MS \
-  3000  // Fire alarm: same wait as the equipment stop, but shorter before the contactors open anyway
 uint16_t pwm_frequency = 20000;
 uint16_t pwm_hold_duty = 250;
 uint32_t bms_power_on_ms = 0;
@@ -386,10 +384,7 @@ static void run_contactors() {
           estop_open_wait_start_ms = now;
         }
         bool paused = (emulator_pause_status == PAUSED);
-        // A fire alarm waits for the current to fall for a shorter time than a normal equipment stop.
-        const uint32_t open_timeout_ms =
-            datalayer.system.info.fire_alarm_active ? FIRE_OPEN_TIMEOUT_MS : ESTOP_OPEN_TIMEOUT_MS;
-        bool timed_out = (now - estop_open_wait_start_ms) > open_timeout_ms;
+        bool timed_out = (now - estop_open_wait_start_ms) > ESTOP_OPEN_TIMEOUT_MS;
         if (paused || timed_out) {
           if (timed_out) {
             LOG_SET_NEXT_SEVERITY(4);  // warning
