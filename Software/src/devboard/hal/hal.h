@@ -218,6 +218,12 @@ class Esp32Hal {
   // Equipment stop pin
   virtual gpio_num_t EQUIPMENT_STOP_PIN() { return GPIO_NUM_NC; }
 
+  // Fire detection input (e.g. the relay of a smoke detector). Uses the pin the board reserves for
+  // CHAdeMO pin 2, so the board needs no extra definition. Boards without it get GPIO_NUM_NC and the
+  // function reports a missing GPIO instead of being usable. Conflicts with a CHAdeMO battery, which
+  // is reported by alloc_pins().
+  virtual gpio_num_t FIRE_DETECTION_PIN() { return CHADEMO_PIN_2(); }
+
   // Battery wake up pins
   virtual gpio_num_t WUP_PIN1() { return GPIO_NUM_NC; }
   virtual gpio_num_t WUP_PIN2() { return GPIO_NUM_NC; }

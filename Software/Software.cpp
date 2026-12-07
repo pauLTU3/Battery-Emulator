@@ -15,6 +15,7 @@
 #include "src/communication/can/comm_can.h"
 #include "src/communication/contactorcontrol/comm_contactorcontrol.h"
 #include "src/communication/equipmentstopbutton/comm_equipmentstopbutton.h"
+#include "src/communication/firedetection/comm_firedetection.h"
 #include "src/communication/nvm/comm_nvm.h"
 #include "src/communication/precharge_control/precharge_control.h"
 #include "src/communication/rs485/comm_rs485.h"
@@ -581,6 +582,7 @@ void core_loop(void*) {
       previousMillis10ms = currentMillis;
       START_TIME_MEASUREMENT(10ms);
       monitor_equipment_stop_button();
+      monitor_fire_detection();
       led_exe();
       handle_contactors();  // Take care of startup precharge/contactor closing
       if (precharge_control_enabled) {
@@ -774,6 +776,7 @@ void setup() {
   init_CAN();
 
   init_equipment_stop_button();
+  init_fire_detection();
 
   // BOOT button at runtime is used as an input for various things
   pinMode(0, INPUT_PULLUP);

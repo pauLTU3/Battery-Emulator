@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "../../../src/communication/contactorcontrol/comm_contactorcontrol.h"
 #include "../../../src/communication/equipmentstopbutton/comm_equipmentstopbutton.h"
+#include "../../../src/communication/firedetection/comm_firedetection.h"
 #ifndef SMALL_FLASH_DEVICE  // Chargers are left out of the small flash devices
 #include "../../charger/CHARGERS.h"
 #endif  // SMALL_FLASH_DEVICE
@@ -9,6 +10,7 @@
 #include "../../communication/nvm/comm_nvm.h"
 #include "../../datalayer/battery_aggregate.h"
 #include "../../datalayer/datalayer.h"
+#include "../hal/hal.h"
 #include "../mqtt/mqtt.h"
 #include "../network/hostname.h"  // default_hostname()
 #include "html_escape.h"
@@ -403,6 +405,19 @@ String settings_processor(const String& var, BatteryEmulatorSettingsStore& setti
     // Out-of-range values boot as 0 mV (see init_stored_settings()), so show them that way.
     uint32_t shift_mV = settings.getUInt("BMWI3RAMPMV", 0);
     return String(shift_mV > 10 ? 0 : shift_mV);
+  }
+#endif  // SMALL_FLASH_DEVICE
+
+#ifndef SMALL_FLASH_DEVICE
+  if (var == "FIREDET") {
+    static const std::map<int, String> fire_modes = {{(int)FIRE_DETECTION_MODE::OFF, "Off"},
+                                                     {(int)FIRE_DETECTION_MODE::NO, "NO contact (alarm = pin LOW)"},
+                                                     {(int)FIRE_DETECTION_MODE::NC, "NC contact (alarm = pin HIGH)"}};
+    return options_from_map(settings.getUInt("FIREDET", (int)FIRE_DETECTION_MODE::OFF), fire_modes);
+  }
+  if (var == "FIREPIN") {
+    const gpio_num_t pin = esp32hal->FIRE_DETECTION_PIN();
+    return pin == GPIO_NUM_NC ? String("not available on this board") : String((int)pin);
   }
 #endif  // SMALL_FLASH_DEVICE
 
@@ -1588,6 +1603,19 @@ String qnhck_zero_text(uint16_t zero_mV) {
         </div>
   )rawliteral"
 
+// Fire detection input (e.g. a smoke detector relay). Not built for flash-limited boards.
+#ifndef SMALL_FLASH_DEVICE
+#define FIREDET_SETTING_HTML \
+  R"rawliteral(
+        <label>Fire detection input (GPIO %FIREPIN%): </label><select name='FIREDET'
+        title="Alarm input with internal pull-up. NO = a contact to GND is the alarm (pin LOW). NC = an opening contact is the alarm (pin HIGH), safer because a broken wire or a detector without power also raises the alarm. An alarm stops the power, opens the contactors, is kept across reboots and is cleared with Clear all events on the Events page once the detector is no longer triggered.">
+        %FIREDET%
+        </select>
+  )rawliteral"
+#else
+#define FIREDET_SETTING_HTML ""
+#endif  // SMALL_FLASH_DEVICE
+
 #define SETTINGS_HTML_SCRIPTS \
   R"rawliteral(
     <script>
@@ -2494,8 +2522,9 @@ String qnhck_zero_text(uint16_t zero_mV) {
         <div style='display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; align-items: center;'>
 
         <label>Equipment stop button: </label><select name='EQSTOP'>
-        %EQSTOP%  
+        %EQSTOP%
         </select>
+        )rawliteral" FIREDET_SETTING_HTML R"rawliteral(
 
         <label>Contactor control via GPIO: </label>
         <input type='checkbox' name='CNTCTRL' value='on' %CNTCTRL% />

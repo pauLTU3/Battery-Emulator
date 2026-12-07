@@ -1,6 +1,7 @@
 #include "events.h"
 #include <Arduino.h>
 #include <string.h>  // memchr, for the notice_events lookup
+#include "../../communication/firedetection/comm_firedetection.h"
 #include "../../datalayer/datalayer.h"
 #include "../../devboard/hal/hal.h"
 #include "../../devboard/utils/logging.h"
@@ -184,6 +185,9 @@ void init_events(void) {
   events.entries[EVENT_CAN_INVERTER_DETECTED].level = EVENT_LEVEL_INFO;
   set_battery_event_level(EVENT_CONTACTOR_WELDED, EVENT_LEVEL_WARNING);
   set_battery_event_level(EVENT_CONTACTOR_OPEN, EVENT_LEVEL_WARNING);
+#ifndef SMALL_FLASH_DEVICE
+  events.entries[EVENT_FIRE_DETECTED].level = EVENT_LEVEL_ERROR;
+#endif  // SMALL_FLASH_DEVICE
   set_battery_event_level(EVENT_WATER_INGRESS, EVENT_LEVEL_ERROR);
   set_battery_event_level(EVENT_CHARGE_LIMIT_EXCEEDED, EVENT_LEVEL_INFO);
   set_battery_event_level(EVENT_DISCHARGE_LIMIT_EXCEEDED, EVENT_LEVEL_INFO);
@@ -404,14 +408,24 @@ void ignore_can_errors_for(CAN_Interface interface, uint32_t duration_ms) {
 }
 
 void reset_all_events() {
+#ifndef SMALL_FLASH_DEVICE
+  if (datalayer.system.info.fire_alarm_active) {
+    clear_fire_alarm();
+  }
+#endif  // SMALL_FLASH_DEVICE
   for (uint16_t i = 0; i < EVENT_NOF_EVENTS; i++) {
+    // Keep the alarm and its history while the detector is still triggered.
+    if (i == EVENT_FIRE_DETECTED && datalayer.system.info.fire_alarm_active) {
+      continue;
+    }
     events.entries[i].data = 0;
     events.entries[i].state = EVENT_STATE_INACTIVE;
     events.entries[i].timestamp = 0;
     events.entries[i].occurences = 0;
     events.entries[i].MQTTpublished = false;  // Not published by default
   }
-  events.level = EVENT_LEVEL_INFO;
+  // The level follows what is still active, so a kept fire event keeps the system in ERROR.
+  update_event_level();
   update_bms_status();
 }
 
@@ -462,6 +476,12 @@ static String get_event_base_message(EVENTS_ENUM_TYPE event) {
       return "Contactors sticking/welded. Inspect battery with caution!";
     case EVENT_CONTACTOR_OPEN:
       return "Battery decided to open contactors. Inspect battery!";
+#ifndef SMALL_FLASH_DEVICE
+    case EVENT_FIRE_DETECTED:
+      return "FIRE DETECTION INPUT TRIGGERED! Charge/discharge stopped and the contactors are opened. "
+             "Kept across reboots. Use Clear all events on the Events page once the detector is no longer triggered "
+             "and it is safe.";
+#endif  // SMALL_FLASH_DEVICE
     case EVENT_CHARGE_LIMIT_EXCEEDED:
       return "Inverter is charging faster than battery is allowing.";
     case EVENT_DISCHARGE_LIMIT_EXCEEDED:

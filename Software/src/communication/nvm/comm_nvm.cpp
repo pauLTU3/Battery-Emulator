@@ -18,6 +18,7 @@
 #include "../../shunt/Shunt.h"
 #include "../contactorcontrol/comm_contactorcontrol.h"
 #include "../equipmentstopbutton/comm_equipmentstopbutton.h"
+#include "../firedetection/comm_firedetection.h"
 #include "../precharge_control/precharge_control.h"
 
 // Keys holding the static IP configuration, as dotted-quad strings.
@@ -241,6 +242,13 @@ void init_stored_settings() {
   can_config.shunt = readIf("SHUNTCOMM");
 
   equipment_stop_behavior = (STOP_BUTTON_BEHAVIOR)settings.getUInt("EQSTOP", (int)STOP_BUTTON_BEHAVIOR::NOT_CONNECTED);
+#ifndef SMALL_FLASH_DEVICE
+  {
+    uint32_t fire_mode = settings.getUInt("FIREDET", (int)FIRE_DETECTION_MODE::OFF);
+    fire_detection_mode = (fire_mode < (uint32_t)FIRE_DETECTION_MODE::Highest) ? (FIRE_DETECTION_MODE)fire_mode
+                                                                               : FIRE_DETECTION_MODE::OFF;
+  }
+#endif  // SMALL_FLASH_DEVICE
   user_selected_second_battery = settings.getBool("DBLBTR", false);
   user_selected_triple_battery = settings.getBool("TRIBTR", false);
   datalayer.battery_settings.parallel_headroom_tracking = settings.getBool("PARHEADROOM", false);

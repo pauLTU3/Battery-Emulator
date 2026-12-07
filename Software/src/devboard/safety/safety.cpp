@@ -689,6 +689,12 @@ void update_machineryprotection(uint32_t currentMillis) {
 void setBatteryPause(bool pause_battery, bool pause_CAN, EquipmentStop equipment_stop, bool store_settings) {
   DEBUG_PRINTF("Battery pause sequence %d %d %d %d\n", pause_battery, pause_CAN, equipment_stop, store_settings);
 
+  // A fire alarm holds the pause and the equipment stop. Nothing may lift them (resume button, MQTT,
+  // /pause) until the fire event has been cleared, which drops fire_alarm_active first.
+  if (datalayer.system.info.fire_alarm_active && !pause_battery) {
+    return;
+  }
+
   // First handle equipment stop / resume
   if (equipment_stop == STOP && !datalayer.system.info.equipment_stop_active) {
     datalayer.system.info.equipment_stop_active = true;

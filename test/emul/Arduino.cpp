@@ -11,8 +11,15 @@ volatile CAN_Configuration can_config = {.battery = CAN_Interface::CAN_NATIVE,
 
 void delay(unsigned long ms) {}
 void delayMicroseconds(unsigned long us) {}
+static int pin_inputs[256] = {};
+void set_pin_input(uint8_t pin, int value) {
+  pin_inputs[pin] = value;
+}
+void reset_pin_inputs() {
+  std::fill(std::begin(pin_inputs), std::end(pin_inputs), LOW);
+}
 int digitalRead(uint8_t pin) {
-  return 0;
+  return pin_inputs[pin];
 }
 // Records every pin write so tests can assert what the firmware actually drove
 // (contactor toggling, precharge PWM enable, ...).

@@ -9,8 +9,8 @@ class Preferences {
  public:
   Preferences() {}
 
-  bool begin(const char* name, bool readOnly = false, const char* partition_label = NULL);
-  void end();
+  bool begin(const char* name, bool readOnly = false, const char* partition_label = NULL) { return true; }
+  void end() {}
   bool clear();
 
   size_t putInt(const char* key, int32_t value) { return 0; }

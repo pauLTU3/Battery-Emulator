@@ -428,7 +428,11 @@ struct DATALAYER_SYSTEM_INFO_TYPE {
   /** bool, determines if detailed performance measurement should be shown on webserver */
   bool performance_measurement_active = false;
   bool equipment_stop_active = false;  //Has user enabled equipment stop?
-  bool start_precharging = false;      //Is precharge ongoing?
+  /** True while the fire detection input has fired and the alarm has not been cleared. Behaves like an
+   * equipment stop that cannot be resumed from the normal resume button or MQTT, only by clearing the fire
+   * event. Kept across a reboot. */
+  bool fire_alarm_active = false;
+  bool start_precharging = false;  //Is precharge ongoing?
 };
 
 struct DATALAYER_SYSTEM_STATUS_TYPE {
